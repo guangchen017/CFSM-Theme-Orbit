@@ -759,34 +759,36 @@ export function NodeGrid() {
       )}
       <HomeBrand siteName={siteName} />
       {showHomeOverview && (
-        <HomeOverviewCards
-          overview={displayOverview}
-          dense={mode === "mini" || mode === "list"}
-          showDetailButton={showCostDetailButton}
-          showAssetCard={showAssetCard}
-          renewalReminderDays={
-            themeSettings.isReady ? themeSettings.renewalReminderDays : 0
-          }
-          renewalNodes={visibleNodesWithStatus}
-          costSummary={costSummary}
-          costLoading={costLoading}
-          costRatesMissing={costRatesMissing}
-          showOverviewRatings={themeSettings.showOverviewRatings}
-          showTrafficRating={themeSettings.showTrafficRating}
-          showBandwidthRating={themeSettings.showBandwidthRating}
-          showAssetRating={themeSettings.showAssetRating}
-          trafficRatingLabels={themeSettings.trafficRatingLabels}
-          bandwidthRatingLabels={themeSettings.bandwidthRatingLabels}
-          assetRatingLabels={themeSettings.assetRatingLabels}
-        />
-      )}
-      {showGlobe && (
-        <NodeGlobe
-          nodes={groupFilteredNodes}
-          selectedRegion={selectedRegion}
-          onSelectRegion={setSelectedRegion}
-          realtime={globeRealtime}
-        />
+        <div className={showGlobe ? "home-hero" : undefined}>
+          {showGlobe && (
+            <NodeGlobe
+              nodes={groupFilteredNodes}
+              selectedRegion={selectedRegion}
+              onSelectRegion={setSelectedRegion}
+              realtime={globeRealtime}
+            />
+          )}
+          <HomeOverviewCards
+            overview={displayOverview}
+            dense={mode === "mini" || mode === "list"}
+            showDetailButton={showCostDetailButton}
+            showAssetCard={showAssetCard}
+            renewalReminderDays={
+              themeSettings.isReady ? themeSettings.renewalReminderDays : 0
+            }
+            renewalNodes={visibleNodesWithStatus}
+            costSummary={costSummary}
+            costLoading={costLoading}
+            costRatesMissing={costRatesMissing}
+            showOverviewRatings={themeSettings.showOverviewRatings}
+            showTrafficRating={themeSettings.showTrafficRating}
+            showBandwidthRating={themeSettings.showBandwidthRating}
+            showAssetRating={themeSettings.showAssetRating}
+            trafficRatingLabels={themeSettings.trafficRatingLabels}
+            bandwidthRatingLabels={themeSettings.bandwidthRatingLabels}
+            assetRatingLabels={themeSettings.assetRatingLabels}
+          />
+        </div>
       )}
     </>
   );

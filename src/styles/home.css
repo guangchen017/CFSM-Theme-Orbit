@@ -63,6 +63,36 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.home-hero {
+  display: grid;
+  grid-template-areas: "globe" "overview";
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 24px;
+  margin-bottom: 16px;
+}
+
+.home-hero > .node-globe {
+  grid-area: globe;
+}
+
+.home-hero > .home-overview {
+  grid-area: overview;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+.home-hero > .home-overview[data-cards="3"] > :last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .home-hero {
+    grid-template-areas: "overview globe";
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  }
+}
+
 .overview-card {
   --metric-accent: var(--text-tertiary);
   position: relative;

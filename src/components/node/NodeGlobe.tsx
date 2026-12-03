@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Globe2, LocateFixed } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { usePreferences } from "@/hooks/usePreferences";
 import { getLocale, t } from "@/i18n";
 import type { HomeNodeSummary } from "@/services/wsStore";
 import { formatByteRateLabel } from "@/utils/format";
@@ -17,6 +18,24 @@ type GlobeNode = Pick<HomeNodeSummary, "region" | "online" | "netUp" | "netDown"
 const TO_RADIANS = Math.PI / 180;
 const START_VIEW: Location = [18, 22];
 const LOCATIONS: Record<string, number[]> = regionLocations;
+const GLOBE_COLORS = {
+  light: {
+    ocean: ["#ffffff", "#e9f3fa", "#d7e8f5"],
+    land: ["#376a8c", "#467a9b", "#7399ae"],
+    edge: "#b2d4ea",
+    glow: "#7fc5ee80",
+    arc: "#2479cf",
+    arrow: "#175799",
+  },
+  dark: {
+    ocean: ["#193b59", "#10263f", "#0b1a2e"],
+    land: ["#83c9e2", "#4b8fac", "#315573"],
+    edge: "#5692c4",
+    glow: "#429eef70",
+    arc: "#56a9ff",
+    arrow: "#c1e5ff",
+  },
+} as const;
 
 function toVector(longitude: number, latitude: number): Vector {
   const lon = longitude * TO_RADIANS;
@@ -45,14 +64,10 @@ function positiveRate(rate: number) {
 
 function groupNodes(nodes: readonly GlobeNode[]) {
   const groups = new Map<string, RegionGroup>();
-  let unmapped = 0;
   for (const node of nodes) {
     const code = getDisplayRegionCode(node.region);
     const coordinates = LOCATIONS[code];
-    if (!coordinates) {
-      unmapped += 1;
-      continue;
-    }
+    if (!coordinates) continue;
     let group = groups.get(code);
     if (!group) {
       const location: Location = [coordinates[0], coordinates[1]];
@@ -66,10 +81,7 @@ function groupNodes(nodes: readonly GlobeNode[]) {
       group.netDown += positiveRate(node.netDown);
     }
   }
-  return {
-    groups: [...groups.values()].sort((a, b) => b.total - a.total || a.code.localeCompare(b.code)),
-    unmapped,
-  };
+  return [...groups.values()].sort((a, b) => b.total - a.total || a.code.localeCompare(b.code));
 }
 
 function pulseLevel(rate: number) {
@@ -120,7 +132,7 @@ function drawDirection(
   }
   const length = Math.hypot(...tangent);
   const steps = 32;
-  const lift = Math.min(angle * 0.28, 0.38);
+  const lift = Math.min(angle * 0.17, 0.20);
   let previous: ReturnType<typeof project> | undefined;
   let arrow: { x: number; y: number; angle: number; distance: number } | undefined;
   context.beginPath();
@@ -165,7 +177,13 @@ function drawDirection(
   context.restore();
 }
 
-function drawGlobe(canvas: HTMLCanvasElement, view: Location, directions: Vector[], visitor?: Vector) {
+function drawGlobe(
+  canvas: HTMLCanvasElement,
+  view: Location,
+  colors: (typeof GLOBE_COLORS)[keyof typeof GLOBE_COLORS],
+  directions: Vector[],
+  visitor?: Vector,
+) {
   const { clientWidth: width, clientHeight: height } = canvas;
   const context = canvas.getContext("2d");
   if (!context || !width || !height) return;
@@ -178,26 +196,26 @@ function drawGlobe(canvas: HTMLCanvasElement, view: Location, directions: Vector
   context.clearRect(0, 0, width, height);
   const x = width / 2;
   const y = height / 2;
-  const radius = Math.min(width, height) * 0.433;
+  const radius = Math.min(width, height) * 0.39;
   const project = createProjector(view, x, y, radius);
   const ocean = context.createRadialGradient(x - radius * 0.33, y - radius * 0.4, 0, x, y, radius);
-  ocean.addColorStop(0, "#193b59");
-  ocean.addColorStop(0.78, "#10263f");
-  ocean.addColorStop(1, "#0b1a2e");
+  ocean.addColorStop(0, colors.ocean[0]);
+  ocean.addColorStop(0.78, colors.ocean[1]);
+  ocean.addColorStop(1, colors.ocean[2]);
   context.beginPath();
   context.arc(x, y, radius, 0, 2 * Math.PI);
   context.fillStyle = ocean;
   context.fill();
-  context.strokeStyle = "#5692c4";
-  context.shadowColor = "#429eef70";
+  context.strokeStyle = colors.edge;
+  context.shadowColor = colors.glow;
   context.shadowBlur = 18;
   context.stroke();
   context.shadowBlur = 0;
 
   const land = context.createRadialGradient(x - radius * 0.26, y - radius * 0.33, 0, x, y, radius);
-  land.addColorStop(0, "#83c9e2");
-  land.addColorStop(0.75, "#4b8fac");
-  land.addColorStop(1, "#315573");
+  land.addColorStop(0, colors.land[0]);
+  land.addColorStop(0.75, colors.land[1]);
+  land.addColorStop(1, colors.land[2]);
   context.fillStyle = land;
   const dot = Math.max(0.7, radius / 108);
   context.beginPath();
@@ -211,8 +229,8 @@ function drawGlobe(canvas: HTMLCanvasElement, view: Location, directions: Vector
   context.fill();
 
   if (visitor) {
-    context.strokeStyle = "#56a9ff";
-    context.fillStyle = "#c1e5ff";
+    context.strokeStyle = colors.arc;
+    context.fillStyle = colors.arrow;
     context.lineWidth = 1.45;
     for (const origin of directions) drawDirection(context, project, origin, visitor);
     context.lineWidth = 1;
@@ -230,11 +248,12 @@ export function NodeGlobe({
   onSelectRegion: (region: string) => void;
   realtime: boolean;
 }) {
-  const { groups, unmapped } = useMemo(() => groupNodes(nodes), [nodes]);
+  const groups = useMemo(() => groupNodes(nodes), [nodes]);
+  const { resolvedAppearance } = usePreferences();
   const regionNames = useMemo(() => new Intl.DisplayNames([getLocale()], { type: "region" }), []);
   const [view, setView] = useState<{ region: string; location: Location } | null>(null);
   const [onScreen, setOnScreen] = useState(false);
-  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; origin: Location; moved: boolean } | null>(null);
   const { data: visitorCode } = useQuery({
@@ -274,7 +293,7 @@ export function NodeGlobe({
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        drawGlobe(canvas, [longitude, latitude], directionOrigins, visitor?.vector);
+        drawGlobe(canvas, [longitude, latitude], GLOBE_COLORS[resolvedAppearance], directionOrigins, visitor?.vector);
       });
     };
     const observer = new ResizeObserver(schedule);
@@ -284,13 +303,13 @@ export function NodeGlobe({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [directionOrigins, longitude, latitude, visitor]);
+  }, [directionOrigins, longitude, latitude, resolvedAppearance, visitor]);
 
   useEffect(() => {
-    const card = detailsRef.current;
-    if (!card) return;
+    const stage = stageRef.current;
+    if (!stage) return;
     const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
-    observer.observe(card);
+    observer.observe(stage);
     return () => observer.disconnect();
   }, []);
 
@@ -326,96 +345,80 @@ export function NodeGlobe({
   }
 
   return (
-    <details ref={detailsRef} className="node-globe" data-animating={onScreen && realtime} data-dense-markers={groups.length > 4} open>
-      <summary className="node-globe-heading">
-        <Globe2 size={17} aria-hidden />
-        <span>{t("globe.title")}</span>
-        <span className="node-globe-coverage">
-          {filtering
-            ? t("globe.filtered", { region: selectedGroup ? regionNames.of(selectedRegion) ?? selectedRegion : selectedRegion })
-            : t("globe.coverage", { count: groups.length })}
-        </span>
-        <ChevronDown className="node-globe-chevron" size={16} aria-hidden />
-      </summary>
-      <div className="node-globe-content">
-        <div className="node-globe-stage">
-          <canvas
-            ref={canvasRef}
-            aria-hidden
-            onPointerDown={startDrag}
-            onPointerMove={rotate}
-            onLostPointerCapture={() => { drag.current = null; }}
-          />
-          <div className="node-globe-marker-plane">
-            {visitor && visitorPoint && visitorPoint.depth > 0.04 && (
-              <span
-                className="node-globe-visitor"
-                style={{ left: `${visitorPoint.x}%`, top: `${visitorPoint.y}%` }}
-                role="img"
-                aria-label={t("globe.visitor", { region: regionNames.of(visitor.code) ?? visitor.code })}
-              >
-                <LocateFixed size={16} aria-hidden />
-              </span>
-            )}
-            {groups.map((group) => {
-              const point = projectMarker(group.vector);
-              if (point.depth <= 0.04) return null;
-              const label = regionNames.of(group.code) ?? group.code;
-              const up = realtime ? pulseLevel(group.netUp) : undefined;
-              const down = realtime ? pulseLevel(group.netDown) : undefined;
-              return (
-                <button
-                  key={group.code}
-                  type="button"
-                  className="node-globe-map-marker"
-                  style={{ left: `${point.x}%`, top: `${point.y}%` }}
-                  data-region={group.code}
-                  data-online={group.online > 0}
-                  data-label-side={point.x < (visitorPoint?.x ?? 50) ? "left" : "right"}
-                  aria-pressed={selectedRegion === group.code}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => chooseRegion(group)}
-                >
-                  {up && <span className="node-globe-pulse is-upload" data-level={up} aria-hidden />}
-                  {down && <span className="node-globe-pulse is-download" data-level={down} aria-hidden />}
-                  <span className="node-globe-map-dot" aria-hidden />
-                  {group.online > 0 && (
-                    <span className="node-globe-map-rates" aria-hidden>
-                      <span className="is-upload">↑ {formatByteRateLabel(group.netUp)}</span>
-                      <span className="is-download">↓ {formatByteRateLabel(group.netDown)}</span>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div className="node-globe-panel">
-          <div className="node-globe-panel-heading">
-            <p className="node-globe-note" title={t("globe.approximate")}>{t(realtime ? "globe.liveRates" : "globe.snapshotRates")}</p>
-            {filtering && <button className="node-globe-reset" type="button" onClick={clearRegion}>{t("globe.clearFilter")}</button>}
-          </div>
-          <ul className="node-globe-regions">
-            {groups.map((group) => (
-              <li key={group.code}>
-                <button type="button" data-region={group.code} aria-pressed={selectedRegion === group.code} onClick={() => chooseRegion(group)}>
-                  <span className="node-globe-marker" data-online={group.online > 0} aria-hidden />
-                  <span className="node-globe-region-name">{regionNames.of(group.code) ?? group.code}</span>
-                  <span className="node-globe-count" title={t("globe.approximate")}>
-                    {t("globe.online", { online: group.online, total: group.total })}
-                  </span>
-                  <span className="node-globe-rates">
-                    <span className="is-upload"><ArrowUp size={12} aria-hidden /><span className="sr-only">{t("traffic.upload")} </span>{formatByteRateLabel(group.netUp)}</span>
-                    <span className="is-download"><ArrowDown size={12} aria-hidden /><span className="sr-only">{t("traffic.download")} </span>{formatByteRateLabel(group.netDown)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {unmapped > 0 && <p className="node-globe-note">{t("globe.unmapped", { count: unmapped })}</p>}
-        </div>
+    <section
+      ref={stageRef}
+      className="node-globe node-globe-stage"
+      aria-label={t("globe.title")}
+      data-animating={onScreen && realtime}
+      data-dense-markers={groups.length > 4}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden
+        onPointerDown={startDrag}
+        onPointerMove={rotate}
+        onLostPointerCapture={() => { drag.current = null; }}
+      />
+      <div className="node-globe-marker-plane">
+        {visitor && visitorPoint && visitorPoint.depth > 0.04 && (
+          <span
+            className="node-globe-visitor"
+            style={{ left: `${visitorPoint.x}%`, top: `${visitorPoint.y}%` }}
+            role="img"
+            aria-label={t("globe.visitor", { region: regionNames.of(visitor.code) ?? visitor.code })}
+          >
+            <LocateFixed size={16} aria-hidden />
+          </span>
+        )}
+        {groups.map((group) => {
+          const point = projectMarker(group.vector);
+          if (point.depth <= 0.04) return null;
+          const label = regionNames.of(group.code) ?? group.code;
+          const up = realtime ? pulseLevel(group.netUp) : undefined;
+          const down = realtime ? pulseLevel(group.netDown) : undefined;
+          const upload = `${t("traffic.upload")} ${formatByteRateLabel(group.netUp)}`;
+          const download = `${t("traffic.download")} ${formatByteRateLabel(group.netDown)}`;
+          const description = group.online > 0
+            ? [realtime ? null : t("globe.snapshotRates"), upload, download].filter(Boolean).join(" · ")
+            : undefined;
+          return (
+            <button
+              key={group.code}
+              type="button"
+              className="node-globe-map-marker"
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}
+              data-region={group.code}
+              data-online={group.online > 0}
+              data-label-side={point.x < (visitorPoint?.x ?? 50) ? "left" : "right"}
+              aria-pressed={selectedRegion === group.code}
+              aria-label={label}
+              aria-description={description}
+              title={description ? `${label} · ${description}` : label}
+              onClick={() => chooseRegion(group)}
+            >
+              {up && <span className="node-globe-pulse is-upload" data-level={up} aria-hidden />}
+              {down && <span className="node-globe-pulse is-download" data-level={down} aria-hidden />}
+              <span className="node-globe-map-dot" aria-hidden />
+              {group.online > 0 && (
+                <span className="node-globe-map-rates" aria-hidden>
+                  <span className="is-upload">↑ {formatByteRateLabel(group.netUp)}</span>
+                  <span className="is-download">↓ {formatByteRateLabel(group.netDown)}</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
-    </details>
+      {filtering && (
+        <button
+          className="node-globe-reset"
+          type="button"
+          title={t("globe.filtered", { region: selectedGroup ? regionNames.of(selectedRegion) ?? selectedRegion : selectedRegion })}
+          onClick={clearRegion}
+        >
+          {t("globe.clearFilter")}
+        </button>
+      )}
+    </section>
   );
 }

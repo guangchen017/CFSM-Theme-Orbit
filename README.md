@@ -2,7 +2,7 @@
 
 [CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor) 的独立主题。基于 [CFSM-Theme-LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)，保留上游的 MIT 版权声明和许可。
 
-首页的点阵地球仪汇总各地区可见在线节点的上行和下行速率。青绿色脉冲代表上行，蓝色脉冲代表下行。点击地图标记、地区列表或首页地区标签会同步筛选节点。切换分组后，地球仪跟随当前分组。
+首页顶部的点阵地球仪汇总各地区可见在线节点的上行和下行速率，读数显示在地图标记旁。青绿色脉冲代表上行，蓝色脉冲代表下行。点击地图标记或首页地区标签会同步筛选节点。切换分组后，地球仪跟随当前分组。
 
 地区标记使用 [Natural Earth](https://www.naturalearthdata.com/) 的近似位置。速率按节点上报的网卡数据汇总。实时连接断开时显示最近快照，暂停脉冲。
 
@@ -103,6 +103,8 @@ BACKGROUND_IMAGE=https://example.com/bg.webp
 跨域部署的私有站点，WebSocket 会带上登录后的 JWT。
 
 ## 发布
+
+开发入口、功能数据口径、发布验收和实机回退见 [维护与交接](docs/MAINTENANCE.md)。
 
 `.github/workflows/build-theme.yml` 在推送时构建并发布产物：推 `main` 发布到 `dist`（线上地址），
 推 `preview` 发布到 `dist-preview`（验收用，在后台用 `.../tree/dist-preview` 或它的 SHA 预览）。
