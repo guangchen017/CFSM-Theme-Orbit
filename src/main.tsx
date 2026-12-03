@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "./styles/index.css";
+// Include chart styles in the entry CSS so a route change needs only the detail script.
+import "uplot/dist/uPlot.min.css";
 import { App } from "./App";
 import { initLanguage } from "./i18n";
 import { ensureThemeStyles } from "./utils/ensureStylesheet";

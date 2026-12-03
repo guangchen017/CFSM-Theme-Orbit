@@ -1,140 +1,47 @@
 # CFSM Orbit
 
-[CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor) 的独立主题。基于 [CFSM-Theme-LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)，保留上游的 MIT 版权声明和许可。
+CFSM Orbit 是 [CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor) 的独立监控主题。首页把节点总览和可交互地球仪放在一起，支持按地区巡检节点，并以人民币查看节点费用。
 
-首页顶部的点阵地球仪汇总各地区可见在线节点的上行和下行速率，读数显示在地图标记旁。青绿色脉冲代表上行，蓝色脉冲代表下行。点击地图标记或首页地区标签会同步筛选节点。切换分组后，地球仪跟随当前分组。
+![CFSM Orbit 首页，使用本地模拟数据](docs/preview.png)
 
-地区标记使用 [Natural Earth](https://www.naturalearthdata.com/) 的近似位置。速率按节点上报的网卡数据汇总。实时连接断开时显示最近快照，暂停脉冲。
+## 功能
 
-## 安装
+- **全球节点分布**　点阵地球仪按国家和地区聚合节点。拖动可查看不同区域，点击标记可筛选下方节点列表，和首页的地区标签联动。宽屏上地球仪与总览并排，手机上地球仪位于总览上方。
+- **地区速率和访客方向**　标记旁显示在线节点汇总后的上下行速率。青绿脉冲表示上行，蓝色表示下行。站点的 Cloudflare Trace 能识别访客地区时，地球仪显示由节点地区指向该地区的弧线。地图使用地区代表点，弧线用于表达地理方向。实时连接断开时，脉冲暂停，标记提示会将读数标注为最近快照。
+- **节点监控**　首页提供大卡、小卡、迷你卡和列表四种视图，支持按分组、地区筛选。节点详情包含资源和 Ping 历史，可用线路和时段取决于后端配置及访问权限。
+- **人民币价格与资产统计**　节点卡保留原计费周期，外币折算加 `≈`，缺少可用汇率时显示「汇率缺失」。资产页汇总年化支出、月均费用和剩余价值。
+- **主题设置**　快捷栏可切换浅色、深色及视图。主题设置支持调整首页、卡片、费用和延迟展示。访客的改动保存在当前浏览器，登录站长可将站点配置同步到 CFSM。界面支持简体中文、English 和 Español。
 
-运行 `npm ci` 和 `npm run build` 生成主题。发布到自己的 GitHub 仓库后，将该仓库的产物分支 `tree/dist` 地址填进 CFSM 后台的自定义主题 URL。也可以用产物提交的 40 位 SHA 锁定版本。
+## 安装与更新
 
-站点标题、图标、背景图、自定义 head / script 由后台「外观设置」下发，主题不覆盖。
+在 CFSM 后台的「主题地址」填入 Orbit 的产物地址：
 
-### 更新
+<https://github.com/guangchen017/CFSM-Theme-Orbit/tree/dist>
 
-- **填 `tree/dist` 的**：Workers 对分支地址缓存约一小时，过了缓存自动是新版；等不及就临时换成新版的 SHA。
-- **锁在 SHA 上的**：要手动换成新 SHA，否则一直停在旧版。
+`dist` 指向最近一次发布。希望锁定版本时，从 [GitHub Releases](https://github.com/guangchen017/CFSM-Theme-Orbit/releases) 复制对应版本的固定产物地址。升级或回退时，在后台换成目标版本的固定地址并刷新页面。可从页面源码的 `theme-version` 确认正在加载的版本。
 
-设置构建变量 `VITE_ORBIT_REPOSITORY=所有者/仓库名` 后，登录站长可以在页脚看到该仓库的新版提示。鼠标放到页脚的主题名上可以看到当前版本号。
-线上跑的是哪一版，也可以看页面源码里的 `<meta name="theme-version">`。版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+## 本地预览
 
-### 界面语言
+使用 Node.js 22，在仓库根目录运行：
 
-和内置主题同一套规则：访客在后台页面或内置主题顶上的 EN / 中 / ES 切换过，就用他选的（只记在他的浏览器里）；
-没切换过就按后台「外观设置 → 默认语言」，选「自动」时按浏览器语言（西语、中文以外显示英文）。
-节点名、分组、标签、线路名是后台填的，原样显示。
-
-### 搭配 iOS 小组件（可选）
-
-有个配套的 iOS 主屏小组件 [cfsm-widget](https://github.com/volcano-1025/cfsm-widget)，**Egern** 和 **Scriptable** 都能装，
-和本主题互不依赖。
-
-## 主题设置
-
-页面右上角快捷栏里的「主题设置」进入，分外观 / 首页 / 卡片 / 花费 / 延迟五组，改完停手就自动保存，没有保存按钮。
-
-- **访客**：设置存在自己的浏览器里，只影响这台设备；只存改过的项，没改过的跟着站点的配置走。
-- **登录站长**：改动自动同步到后端（`POST /api/theme_options`），成为所有访客的默认。发之前先读一次后端当前配置、
-  只叠上这台设备改过的项，别的设备上改的不会被盖掉。后端配置被别人整份改掉时（比如切到别的主题又切回来），
-  页面底部会提示，可以一键恢复上次的设置。
-- **「改用后端配置」**：丢掉本机存过的设置，回到后端当前的配置。本机改过的项会一直压着后端，想跟随站点就点它。
-- **「复制配置 JSON」**（访客可见）：导出完整配置，粘到后台「外观设置 → 主题自定义配置」，效果和站长同步一样。
-- **默认外观**：主题设置里没写时跟随后台「外观设置 → 默认外观」。访客在快捷栏上点过浅色 / 深色就按他点的；
-  在设置页改默认外观会立刻生效，快捷栏关掉外观按钮后访客点过的也不再生效。
-
-快捷栏显示哪些按钮在「外观 → 快捷栏」里选（主题设置按钮一直在）；展开 / 收起会记在本机浏览器里。
-首页的分组栏和地区栏都可以直接拖动排序（手机上长按再拖），卡片上的线路名可以点开换线路，站长做的这些同样会同步给所有访客。
-分组多到一张卡的宽度放不下时，分组栏会往右伸到排序按钮前，还放不下再横向滚动。
-
-**后台改了配置，等一两分钟再看**：后端对外观设置有约 2 分钟的缓存，每个 Worker 实例各存一份。要确认后端到底下发了什么，
-在站点页面的控制台跑 `fetch('/api/config').then(r=>r.json()).then(c=>console.log(c.theme_options))`。
-
-## 数据来源与取数
-
-| 主题功能 | 后端接口 |
-| --- | --- |
-| 站点配置、登录态、主题预设 | `GET /api/config` |
-| 节点列表与指标、首页延迟窗口 | `GET /api/servers` |
-| 直接打开详情页时那一台 | `GET /api/server?id=` |
-| 实时推送 | `GET /api/ws` |
-| 详情页的系统资源 / Ping 历史（两张图同一档位共用一次查询） | `GET /api/history/all` |
-
-遵守后端主题开发规范（`theme-ai-prompt.md` 的「消耗铁律」）：
-
-- `/api/config` 整个页面只查一次；`/api/servers` 只在首次进入和切回前台时查，没有定时轮询，数值刷新全走 WebSocket。
-  后台新加、删掉的节点要切回前台或刷新页面才看得到。
-- 页面一切到后台就断开 WebSocket，切回来立刻重连（后端只要有前端连着，全站探针就约 2 秒上报一次）。
-  断线按指数退避重连，连续 10 次失败停手。后台设了「前端实时连接超时」时，到时断开并提示访客是否继续。
-- 首页不查历史：卡片上的延迟柱子用 `/api/servers` 下发的约两小时窗口，加上页面开着时 WebSocket 推来的实测值。
-  首页和详情页的延迟、丢包对不上是正常的（窗口一格约 6 分钟，详情页约 30 秒一行），以详情页为准。
-- 未登录访客只能查 24 小时以内的历史，登录后可选到 7 天。
-- 节点在线与否按后端最近 5 分钟有没有收到它的上报判断，不看节点自己的时钟。
-
-## 与 Komari 版的差异
-
-- **延迟线路**：探测点是后端固定的八条（电信 / 联通 / 移动 / BD 和四个自定义槽位），名字跟后台设置走；
-  探测目标和方式在后台配，公开接口不下发。多线路模式下首页显示几条可在设置里选（1~8 条），也可以单线路。
-  整轮超时画成红格、算进丢包率；没配置的线路不显示，后台把探测目标填成 0 关掉的线路，详情页 Ping 图也会立刻去掉（不等历史数据过期）。
-- **没有「今日流量」和「峰值速度」**：后端历史只有瞬时速率，没有当天的累计计数器，估出来的数不准，干脆不显示。
-  剩余流量和配额进度用的是后端的月度累计值，不受影响。
-- **背景图、站点标题、图标交给后端**，主题只保留卡片不透明度。
-- **旗帜与 OS 图标不打包**，走后端的 `/flags/` 与 `/os-icons/`。
-- **路由改为 hash**：首页 `/#/`，详情页 `/#/server/:id`。管理入口跳到后端的 `/admin#/admin`。
-- 后端不提供虚拟化类型、温度、公网 IP：实例信息里不列这些。
-
-## 自行构建部署（可选）
-
-**给 Workers 用**：`npm run build`，把 `dist/` 里的 `index.html` 和 `assets/` 提交到自己的仓库，
-在后台填该目录的地址，或提交到 [CFSM-Theme-Store](https://github.com/huilang-me/CFSM-Theme-Store)。
-
-**纯静态托管（GitHub Pages 等）**：在项目根目录建 `.env`，然后 `npm run build:github-page`。
-
-```ini
-API_BASE=https://status.example.com
-# 多后端用英文逗号分隔：API_BASE=https://a.example.com,https://b.example.com
-TITLE=我的监控                # 可选，不设则跟随后台站点标题
-BACKGROUND_IMAGE=https://example.com/bg.webp
+```sh
+npm ci
+npm run dev
 ```
 
-还要在**每一个** Workers 的环境变量里加 `CORS_ALLOWED_ORIGINS`（和 `API_SECRET` 同一处），
-填上本地开发地址和线上域名，例如 `https://localhost:5173,https://<你的用户名>.github.io`。
-跨域部署的私有站点，WebSocket 会带上登录后的 JWT。
+打开 [模拟数据预览](http://localhost:5173/?mock=1&lang=zh)。若 Vite 提示了其他端口，以终端输出为准。连接真实后端时按 [.env.example](.env.example) 设置 `API_BASE`，并在 CFSM 一侧允许开发环境的跨域访问。
 
-## 发布
+## 开发和维护
 
-开发入口、功能数据口径、发布验收和实机回退见 [维护与交接](docs/MAINTENANCE.md)。
-
-`.github/workflows/build-theme.yml` 在推送时构建并发布产物：推 `main` 发布到 `dist`（线上地址），
-推 `preview` 发布到 `dist-preview`（验收用，在后台用 `.../tree/dist-preview` 或它的 SHA 预览）。
-
-- 发版先改 `package.json` 的 `version`，在 CHANGELOG 加一段 `## v<版本号>`，CI 取该段第一行作为产物提交的说明，
-  也就是主题商店里的更新日志（格式 `v<版本号> <更新日志>`）。只想补一条日志时，手动运行 workflow 并勾上 `force`。
-- 推 `main` 发布成功后，CI 给这一版的产物提交打上 `v<版本号>` 标签并发一条 GitHub Release（正文是这一段的首行和各条标题）。
-  想收到更新通知，在仓库页面 Watch → Custom → 勾 Releases。Release 只是通知，主题怎么更新不受影响。
-- 同一个版本号只能发布一次正式版：`dist` 上已有这个版本号、而这次的产物又和它不同时，CI 会报错停下，先改版本号再推。
-- 产物分支只追加提交、不强推，锁在旧 SHA 的用户和主题商店里登记的历史版本一直可用。
-- 产物 `index.html` 里写有 `<meta name="theme-version">`，排查缓存时看它。
-
-## 开发
-
-```bash
-npm install
-npm run dev         # http://localhost:5173
+```sh
 npm run typecheck
 npm run lint
 npm test
-npm run build       # 产物只含 index.html + assets/
+npm run build
 ```
 
-- 没有后端时用 `http://localhost:5173/?mock=1` 看内置假数据；加 `&lang=en` / `es` / `zh` / `auto` 看不同语言。
-- 连线上后端：在根目录 `.env` 写 `API_BASE=https://你的后端`，后端要把 `http://localhost:5173` 加进跨域白名单。
-- 界面文案在 `src/i18n/messages/`（`zh.ts` 是键的来源，`en.ts` / `es.ts` 缺键会类型报错），代码里用 `t("键", { 参数 })`。
-- 后端适配集中在 `src/services/`：`cfsm/`（地址与凭证、请求、数据映射、WebSocket）、`api.ts`（查询函数）、
-  `wsStore.ts`（节点状态）、`pingLiveStore.ts`（首页延迟缓冲）；站长自动同步在 `src/hooks/useSiteThemeOptions.ts`。
+`npm run build` 生成 CFSM 可安装的 `dist/index.html` 和 `dist/assets/`。推送 `main` 后由 GitHub Actions 发布产物。关键代码、数据口径、发布流程和排障步骤见 [维护与交接](docs/MAINTENANCE.md)，版本变更见 [更新日志](CHANGELOG.md)。
 
-## 致谢
+## 来源与许可
 
-- 原主题：[Komari-Theme-LuminaPlus](https://github.com/shanyang242/Komari-Theme-LuminaPlus)（codex & shark & shanyang）
-- 后端：[CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor)
+项目基于 [CFSM-Theme-LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)，后者移植自 [Komari-Theme-LuminaPlus](https://github.com/shanyang242/Komari-Theme-LuminaPlus)。地球底图和地区代表点使用 [Natural Earth](https://www.naturalearthdata.com/) 公共领域数据。主题遵循 [MIT 许可证](LICENSE)，版权声明随源码和构建产物分发。
