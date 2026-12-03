@@ -20,6 +20,10 @@ CLAUDE.md
 .env
 .env.*
 !.env.example
+.npmrc
+.dev.vars
+.dev.vars.*
+.wrangler/
 
 .cache/
 .vite/

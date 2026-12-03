@@ -94,6 +94,8 @@ jobs:
         run: npm test
 
       - name: Build
+        env:
+          VITE_ORBIT_REPOSITORY: ${{ github.repository }}
         run: npm run build
 
       # 主题目录只允许 index.html 和 assets/，构建配置若被改坏要在这里拦下来。
