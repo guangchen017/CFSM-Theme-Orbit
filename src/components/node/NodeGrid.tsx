@@ -20,7 +20,7 @@ import {
   formatByteRate,
   formatByteRateLabel,
 } from "@/utils/format";
-import { calculateCostSummary, formatCnyMoney, getExchangeRates } from "@/utils/cost";
+import { calculateCostSummary, formatCnyMoney, getExchangeRates, needsCardExchangeRate } from "@/utils/cost";
 import { useHiddenNodeUuids } from "@/hooks/useVisibleNodes";
 import { speedRateColor } from "@/utils/metricTone";
 import {
@@ -35,6 +35,7 @@ import {
 import { getDisplayRegionCode } from "@/utils/geo";
 import { useHomeSort } from "@/hooks/useHomeSort";
 import { useHomeNodeOrder } from "@/hooks/useHomeNodeOrder";
+import { NodeCardRatesContext } from "@/hooks/useNodeCardModel";
 import { useHourlyClock } from "@/hooks/useClock";
 import { usePacedRate } from "@/hooks/usePacedRate";
 import { preloadAssetsPage } from "@/services/assetsPageLoader";
@@ -522,12 +523,14 @@ export function NodeGrid() {
 
   // 资产入口存在时预热汇率，供概览、价格排序和资产页复用。
   const costNeeded = showAssetCard || showCostFloatingButton;
+  const cardRatesNeeded =
+    (mode !== "large" || themeSettings.showCardPrice) && visibleMeta.some(needsCardExchangeRate);
   const rateQuery = useQuery({
     queryKey: ["cost-rates", themeSettings.costRateApiUrl],
     queryFn: ({ signal }) => getExchangeRates(themeSettings.costRateApiUrl, { signal }),
     staleTime: 60 * 60 * 1000,
     // 「价格」排序也要汇率换算月化价,即便没显示资产卡也得拉一次;但空列表无需拉。
-    enabled: (costNeeded || sortField === "price") && hasNodes,
+    enabled: (costNeeded || sortField === "price" || cardRatesNeeded) && hasNodes,
     retry: 1,
   });
   // 汇率接口拿不到时不能整卡显示 "—"：人民币定价的节点根本不需要换算，照样统计，
@@ -826,7 +829,9 @@ export function NodeGrid() {
           onReorder={handleRegionReorder}
         />
       )}
-      {isList ? <NodeListView uuids={orderedUuids} /> : gridElement}
+      <NodeCardRatesContext.Provider value={costRates}>
+        {isList ? <NodeListView uuids={orderedUuids} /> : gridElement}
+      </NodeCardRatesContext.Provider>
     </>
   );
 }

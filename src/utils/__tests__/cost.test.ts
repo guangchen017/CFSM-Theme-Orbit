@@ -4,6 +4,7 @@ import {
   calculateCostPremiumBasisAt,
   calculateCostSummary,
   formatCnyMoney,
+  formatNodeCardPrice,
   getExchangeRates,
   isCostRateApiUrlValid,
   normalizeCostIgnoredNodes,
@@ -46,6 +47,22 @@ function inDays(days: number) {
 function agoDays(days: number) {
   return new Date(Date.now() - days * 86_400_000).toISOString();
 }
+
+describe("formatNodeCardPrice", () => {
+  it("formats existing CNY and converts foreign prices at their original billing cycle", () => {
+    expect(formatNodeCardPrice(node({ price: 48, currency: "CNY" }), null)).toBe("¥48/月");
+    expect(formatNodeCardPrice(node({ price: 10, currency: "₺", billing_cycle: 365 }), {
+      TRY: 35, CNY: 7,
+    })).toBe("≈¥2/年");
+  });
+
+  it("distinguishes missing rates from free or unset prices", () => {
+    expect(formatNodeCardPrice(node({ price: 10 }), null)).toBe("换算中");
+    expect(formatNodeCardPrice(node({ price: 10 }), {})).toBe("汇率缺失");
+    expect(formatNodeCardPrice(node({ price: -1 }), null)).toBe("免费");
+    expect(formatNodeCardPrice(node({ price: 0 }), null)).toBeNull();
+  });
+});
 
 describe("calculateCostSummary", () => {
   it("scales remaining value by prepaid cycles (price is per-cycle)", () => {

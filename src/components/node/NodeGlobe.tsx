@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Globe2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Globe2, LocateFixed } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { getLocale, t } from "@/i18n";
 import type { HomeNodeSummary } from "@/services/wsStore";
 import { formatByteRateLabel } from "@/utils/format";
 import { getDisplayRegionCode } from "@/utils/geo";
 import { HOME_ALL_REGION } from "@/utils/homeNodes";
+import { withTimeoutSignal } from "@/utils/abort";
 import { landRows, regionLocations } from "./globeGeography.json";
 import "@/styles/node-globe.css";
 
@@ -93,7 +95,77 @@ function createProjector([longitude, latitude]: Location, x: number, y: number, 
   };
 }
 
-function drawGlobe(canvas: HTMLCanvasElement, view: Location) {
+async function loadVisitorRegion(signal: AbortSignal) {
+  return withTimeoutSignal(async (requestSignal) => {
+    const response = await fetch("/cdn-cgi/trace", { cache: "no-store", redirect: "error", signal: requestSignal });
+    if (!response.ok) return null;
+    return /^loc=([A-Z]{2})\s*$/m.exec(await response.text())?.[1] ?? null;
+  }, 3500, signal);
+}
+
+function drawDirection(
+  context: CanvasRenderingContext2D,
+  project: ReturnType<typeof createProjector>,
+  from: Vector,
+  to: Vector,
+) {
+  const cosine = Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]));
+  if (cosine > 0.999999) return;
+  const angle = Math.acos(cosine);
+  let tangent: Vector = [to[0] - from[0] * cosine, to[1] - from[1] * cosine, to[2] - from[2] * cosine];
+  if (Math.hypot(...tangent) < 1e-6) {
+    // Antipodal points have no unique great circle. Pick a perpendicular direction.
+    const [x, y, z] = from;
+    tangent = Math.abs(y) < 0.9 ? [-z, 0, x] : [0, -z, y];
+  }
+  const length = Math.hypot(...tangent);
+  const steps = 32;
+  const lift = Math.min(angle * 0.28, 0.38);
+  let previous: ReturnType<typeof project> | undefined;
+  let arrow: { x: number; y: number; angle: number; distance: number } | undefined;
+  context.beginPath();
+  for (let step = 0; step <= steps; step += 1) {
+    const progress = step / steps;
+    const altitude = 1 + Math.sin(progress * Math.PI) * lift;
+    const along = Math.cos(angle * progress) * altitude;
+    const across = Math.sin(angle * progress) * altitude / length;
+    const point = project([
+      from[0] * along + tangent[0] * across,
+      from[1] * along + tangent[1] * across,
+      from[2] * along + tangent[2] * across,
+    ]);
+    if (point.depth < 0) {
+      previous = undefined;
+      continue;
+    }
+    if (!previous) context.moveTo(point.x, point.y);
+    else {
+      context.lineTo(point.x, point.y);
+      const distance = Math.abs(progress - 0.69);
+      const dx = point.x - previous.x;
+      const dy = point.y - previous.y;
+      if (Math.hypot(dx, dy) > 0.25 && (!arrow || distance < arrow.distance)) {
+        arrow = { x: point.x, y: point.y, angle: Math.atan2(dy, dx), distance };
+      }
+    }
+    previous = point;
+  }
+  context.stroke();
+  if (!arrow) return;
+  context.save();
+  context.translate(arrow.x, arrow.y);
+  context.rotate(arrow.angle);
+  context.beginPath();
+  context.moveTo(4, 0);
+  context.lineTo(-4, -3.3);
+  context.lineTo(-2, 0);
+  context.lineTo(-4, 3.3);
+  context.closePath();
+  context.fill();
+  context.restore();
+}
+
+function drawGlobe(canvas: HTMLCanvasElement, view: Location, directions: Vector[], visitor?: Vector) {
   const { clientWidth: width, clientHeight: height } = canvas;
   const context = canvas.getContext("2d");
   if (!context || !width || !height) return;
@@ -137,6 +209,14 @@ function drawGlobe(canvas: HTMLCanvasElement, view: Location) {
     context.arc(point.x, point.y, size, 0, 2 * Math.PI);
   }
   context.fill();
+
+  if (visitor) {
+    context.strokeStyle = "#56a9ff";
+    context.fillStyle = "#c1e5ff";
+    context.lineWidth = 1.45;
+    for (const origin of directions) drawDirection(context, project, origin, visitor);
+    context.lineWidth = 1;
+  }
 }
 
 export function NodeGlobe({
@@ -157,12 +237,35 @@ export function NodeGlobe({
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; origin: Location; moved: boolean } | null>(null);
+  const { data: visitorCode } = useQuery({
+    queryKey: ["globe-visitor-region"],
+    queryFn: ({ signal }) => loadVisitorRegion(signal),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const visitor = useMemo(() => {
+    const coordinates = visitorCode ? LOCATIONS[visitorCode] : undefined;
+    if (!coordinates || !visitorCode) return undefined;
+    const location: Location = [coordinates[0], coordinates[1]];
+    return { code: visitorCode, location, vector: toVector(...location) };
+  }, [visitorCode]);
+  const regionSignature = groups.map(({ code }) => code).sort().join(",");
+  const directionOrigins = useMemo(() => regionSignature.split(",").filter(Boolean).map((code) => {
+    const [lon, lat] = LOCATIONS[code];
+    return toVector(lon, lat);
+  }), [regionSignature]);
   const selectedGroup = groups.find((group) => group.code === selectedRegion);
   const filtering = selectedRegion !== HOME_ALL_REGION;
+  const visitorView: Location | undefined = visitor && [
+    visitor.location[0] - 38,
+    Math.max(-75, Math.min(75, visitor.location[1] + 10)),
+  ];
   const [longitude, latitude] = view?.region === selectedRegion
     ? view.location
-    : selectedGroup?.location ?? groups[0]?.location ?? START_VIEW;
+    : selectedGroup?.location ?? visitorView ?? groups[0]?.location ?? START_VIEW;
   const projectMarker = createProjector([longitude, latitude], 50, 50, 50);
+  const visitorPoint = visitor ? projectMarker(visitor.vector) : undefined;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -171,7 +274,7 @@ export function NodeGlobe({
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        drawGlobe(canvas, [longitude, latitude]);
+        drawGlobe(canvas, [longitude, latitude], directionOrigins, visitor?.vector);
       });
     };
     const observer = new ResizeObserver(schedule);
@@ -181,7 +284,7 @@ export function NodeGlobe({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [longitude, latitude]);
+  }, [directionOrigins, longitude, latitude, visitor]);
 
   useEffect(() => {
     const card = detailsRef.current;
@@ -223,7 +326,7 @@ export function NodeGlobe({
   }
 
   return (
-    <details ref={detailsRef} className="node-globe" data-animating={onScreen && realtime} open>
+    <details ref={detailsRef} className="node-globe" data-animating={onScreen && realtime} data-dense-markers={groups.length > 4} open>
       <summary className="node-globe-heading">
         <Globe2 size={17} aria-hidden />
         <span>{t("globe.title")}</span>
@@ -244,6 +347,16 @@ export function NodeGlobe({
             onLostPointerCapture={() => { drag.current = null; }}
           />
           <div className="node-globe-marker-plane">
+            {visitor && visitorPoint && visitorPoint.depth > 0.04 && (
+              <span
+                className="node-globe-visitor"
+                style={{ left: `${visitorPoint.x}%`, top: `${visitorPoint.y}%` }}
+                role="img"
+                aria-label={t("globe.visitor", { region: regionNames.of(visitor.code) ?? visitor.code })}
+              >
+                <LocateFixed size={16} aria-hidden />
+              </span>
+            )}
             {groups.map((group) => {
               const point = projectMarker(group.vector);
               if (point.depth <= 0.04) return null;
@@ -258,6 +371,7 @@ export function NodeGlobe({
                   style={{ left: `${point.x}%`, top: `${point.y}%` }}
                   data-region={group.code}
                   data-online={group.online > 0}
+                  data-label-side={point.x < (visitorPoint?.x ?? 50) ? "left" : "right"}
                   aria-pressed={selectedRegion === group.code}
                   aria-label={label}
                   title={label}
@@ -266,11 +380,16 @@ export function NodeGlobe({
                   {up && <span className="node-globe-pulse is-upload" data-level={up} aria-hidden />}
                   {down && <span className="node-globe-pulse is-download" data-level={down} aria-hidden />}
                   <span className="node-globe-map-dot" aria-hidden />
+                  {group.online > 0 && (
+                    <span className="node-globe-map-rates" aria-hidden>
+                      <span className="is-upload">↑ {formatByteRateLabel(group.netUp)}</span>
+                      <span className="is-download">↓ {formatByteRateLabel(group.netDown)}</span>
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
-          <span className="node-globe-drag">{t("globe.drag")}</span>
         </div>
         <div className="node-globe-panel">
           <div className="node-globe-panel-heading">

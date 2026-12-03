@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useHourlyClock, useMinuteClock } from "@/hooks/useClock";
 import { useNodeCardSnapshots, useShowThreeNetDetails } from "@/hooks/useNode";
 import {
@@ -16,7 +16,7 @@ import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { carrierTaskName } from "@/services/cfsm/mappers";
 import { useCarrierNames, useLatencyWindowMs } from "@/hooks/usePublicConfig";
 import type { HomepagePingDisplayLine, HomepagePingLine } from "@/types/cfsm";
-import { formatRenewalPrice } from "@/utils/billing";
+import { formatNodeCardPrice } from "@/utils/cost";
 import { getExpireTextColor } from "@/utils/expireStatus";
 import {
   formatBytes,
@@ -43,6 +43,8 @@ interface NodeCardModelOptions {
   includeMultiPing?: boolean;
 }
 
+export const NodeCardRatesContext = createContext<Record<string, number> | null>({});
+
 export function shouldRenderHomepagePingBars(
   hasRealHomepagePingBinding: boolean,
   pingIsAssigned: boolean,
@@ -58,6 +60,7 @@ export function useNodeCardModel(
   }: NodeCardModelOptions = {},
 ) {
   const { meta, metrics, trafficTrend } = useNodeCardSnapshots(uuid);
+  const cardRates = useContext(NodeCardRatesContext);
   const {
     showCardGroup,
     showCardPrice,
@@ -207,11 +210,11 @@ export function useNodeCardModel(
       // 「卡片显示价格」只作用于大卡片（NodeCard 自己收敛）；小卡片等布局照旧显示，
       // 未填价格显示「免费」。
       showCardPrice,
-      renewalPrice: formatRenewalPrice(meta),
+      renewalPrice: formatNodeCardPrice(meta, cardRates),
       osName: resolveOsInfo(meta.os).name,
       loadBaseline: meta.cpu_cores > 0 ? meta.cpu_cores : 4,
     };
-  }, [meta, now, showCardGroup, showCardPrice]);
+  }, [cardRates, meta, now, showCardGroup, showCardPrice]);
 
   // ping 派生的颜色只在 ping item 变化时才变。
   const pingModel = useMemo(

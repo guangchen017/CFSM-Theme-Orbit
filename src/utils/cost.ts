@@ -1,6 +1,6 @@
 import { compareText, t } from "@/i18n";
 import type { NodeInfo } from "@/types/cfsm";
-import { normalizeBillingCycle } from "@/utils/billing";
+import { formatRenewalPrice, normalizeBillingCycle } from "@/utils/billing";
 import { fetchWithTimeout } from "@/utils/abort";
 import { resolveExpireTimestamp } from "@/utils/format";
 import { buildNodeIdentitySet, nodeMatchesIdentitySet, normalizeNodeIdentityList } from "@/utils/nodeIdentity";
@@ -465,6 +465,24 @@ function convertToCny(
   if (code === COST_TARGET_CURRENCY) return amount;
   if (!rates[code] || !rates[COST_TARGET_CURRENCY]) return null;
   return (amount / rates[code]) * rates[COST_TARGET_CURRENCY];
+}
+
+type RenewalPriceNode = Pick<NodeInfo, "price" | "currency" | "billing_cycle" | "expired_at">;
+
+export function needsCardExchangeRate({ price, currency }: Pick<RenewalPriceNode, "price" | "currency">) {
+  const code = currencyCode(currency);
+  return Number.isFinite(price) && price > 0 && Boolean(code) && code !== COST_TARGET_CURRENCY;
+}
+
+export function formatNodeCardPrice(node: RenewalPriceNode, rates: Record<string, number> | null) {
+  if (!Number.isFinite(node.price) || node.price <= 0) return formatRenewalPrice(node);
+  const code = currencyCode(node.currency);
+  if (code === COST_TARGET_CURRENCY) return formatRenewalPrice({ ...node, currency: "¥" });
+  if (!code) return t("cost.noteMissingRate");
+  if (!rates) return t("card.priceConverting");
+  const amount = convertToCny(node.price, code, rates);
+  const price = amount == null ? null : formatRenewalPrice({ ...node, price: amount, currency: "¥" });
+  return price ? `≈${price}` : t("cost.noteMissingRate");
 }
 
 export function calculateCostSummary(

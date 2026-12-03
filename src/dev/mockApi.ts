@@ -381,6 +381,13 @@ export function installDevMockApi() {
         headers: { "Content-Type": "application/json" },
       });
 
+    if (url.origin === window.location.origin && url.pathname === "/cdn-cgi/trace") {
+      return new Response("loc=CN\n", { headers: { "Content-Type": "text/plain" } });
+    }
+    if (url.href === "https://api.frankfurter.dev/v2/rates?base=USD") {
+      return json({ rates: { USD: 1, CNY: 7.2, HKD: 7.8, EUR: 0.92, GBP: 0.78, JPY: 150 } });
+    }
+
     // 本地验「什么时候发了哪些请求」：控制台读 window.__mockApiLog（形如 "403 /api/servers"）。
     const log = ((window as unknown as { __mockApiLog?: string[] }).__mockApiLog ??= []);
     const requestHeaders = new Headers(init?.headers);
