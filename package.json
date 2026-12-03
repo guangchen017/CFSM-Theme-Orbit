@@ -1,9 +1,9 @@
 {
-  "name": "cfsm-theme-luminaplus",
+  "name": "cfsm-theme-orbit",
   "private": true,
-  "version": "1.2.27",
+  "version": "0.1.0",
   "type": "module",
-  "description": "CF-Server-Monitor theme, ported from Komari-Theme-LuminaPlus",
+  "description": "CF-Server-Monitor theme with a live region globe, based on LuminaPlus",
   "author": "codex&shark&shanyang",
   "scripts": {
     "dev": "vite",

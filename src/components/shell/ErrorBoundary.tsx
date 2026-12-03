@@ -2,6 +2,7 @@ import { t } from "@/i18n";
 import { Component, useEffect, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import { readViewModeHint, useViewMode } from "@/hooks/useViewMode";
+import { THEME_NAME } from "@/utils/themeMeta";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -79,7 +80,7 @@ function ErrorFallback({
     <div className="theme-error-shell">
       <section className="theme-error-card" role="alert">
         <div>
-          <p className="theme-error-kicker">LuminaPlus</p>
+          <p className="theme-error-kicker">{THEME_NAME}</p>
           <h1 className="theme-error-title">{title}</h1>
           <p className="theme-error-message">
             {message || t("error.hint")}
@@ -123,7 +124,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, info: ErrorInfo) {
     // 类组件里用不了 hook,所以用 readViewModeHint。它给的是 device + override 而非最终解析的 mode,但区分 compact/large 排查问题足够了
     console.error(
-      "[LuminaPlus] render error\n" + buildDiagnostics(error, readViewModeHint()),
+      `[${THEME_NAME}] render error\n` + buildDiagnostics(error, readViewModeHint()),
       info,
     );
   }
@@ -149,7 +150,7 @@ export function RouteErrorFallback() {
   const diagnostics = buildDiagnostics(error, `${device}/${mode}`);
 
   useEffect(() => {
-    console.error("[LuminaPlus] route error\n" + diagnostics);
+    console.error(`[${THEME_NAME}] route error\n` + diagnostics);
   }, [diagnostics]);
 
   if (isRouteErrorResponse(error)) {

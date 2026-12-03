@@ -412,7 +412,8 @@ export function NodeGrid() {
   const nodes = useHomeNodeSummaries();
   const nodeOnlineSummaries = useNodeOnlineSummaries();
   const allMeta = useAllNodeMeta();
-  const { hydrated: storeHydrated, nodeInfoError } = useNodeStoreStatus();
+  const storeStatus = useNodeStoreStatus();
+  const { hydrated: storeHydrated, nodeInfoError } = storeStatus;
   const { data: me } = useAuth();
   const { data: publicConfig } = usePublicConfig();
   const siteName = publicConfig?.sitename?.trim() || t("home.defaultSiteName");
@@ -494,6 +495,10 @@ export function NodeGrid() {
   );
   const showHomeOverview = themeSettings.isReady && themeSettings.showHomeOverview;
   const hasNodes = visibleMeta.length > 0;
+  const showGlobe = showHomeOverview && hasNodes;
+  const globeRealtime =
+    ("realtimeConnected" in storeStatus && storeStatus.realtimeConnected) ||
+    (import.meta.env.DEV && new URLSearchParams(window.location.search).get("mock") === "1");
   // 「资产概览」把每月花多少钱亮给所有访客，单独一个开关，不跟着整排总览走。
   const showAssetCard = showHomeOverview && hasNodes && themeSettings.showAssetOverview;
   // 资产页入口只有一个开关：资产卡在就放卡内按钮，不在就用悬浮按钮，两个位置互斥。
@@ -639,22 +644,16 @@ export function NodeGrid() {
     }
   }, [groupOptions, selectedGroup]);
 
-  // 选中的地区在当前分组里不存在了(切换分组/节点变化)就回到全部。
+  // 地区筛选可由地球仪或地区栏控制。切换分组后，清掉失效的地区。
   useEffect(() => {
     if (
       selectedRegion !== HOME_ALL_REGION &&
-      !regionOptions.some((option) => option.code === selectedRegion)
+      ((!showGlobe && !themeSettings.showRegionBar) ||
+        !regionOptions.some((option) => option.code === selectedRegion))
     ) {
       setSelectedRegion(HOME_ALL_REGION);
     }
-  }, [regionOptions, selectedRegion]);
-
-  // 地区栏被配置关闭(热更新)时,清掉可能残留的地区筛选,否则会留下一个不可见的过滤条件。
-  useEffect(() => {
-    if (!themeSettings.showRegionBar && selectedRegion !== HOME_ALL_REGION) {
-      setSelectedRegion(HOME_ALL_REGION);
-    }
-  }, [themeSettings.showRegionBar, selectedRegion]);
+  }, [regionOptions, selectedRegion, showGlobe, themeSettings.showRegionBar]);
 
   useEffect(() => {
     if (!themeSettings.showGroupTabs && selectedGroup !== HOME_ALL_GROUP) {
@@ -778,7 +777,14 @@ export function NodeGrid() {
           assetRatingLabels={themeSettings.assetRatingLabels}
         />
       )}
-      {showHomeOverview && hasNodes && <NodeGlobe nodes={visibleNodesWithStatus} />}
+      {showGlobe && (
+        <NodeGlobe
+          nodes={groupFilteredNodes}
+          selectedRegion={selectedRegion}
+          onSelectRegion={setSelectedRegion}
+          realtime={globeRealtime}
+        />
+      )}
     </>
   );
 

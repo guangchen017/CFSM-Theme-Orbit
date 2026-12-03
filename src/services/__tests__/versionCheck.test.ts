@@ -17,10 +17,12 @@ function reply(html: string, ok = true) {
 }
 
 beforeEach(() => {
+  vi.stubEnv("VITE_ORBIT_REPOSITORY", "example/CFSM-Theme-Orbit");
   window.localStorage.clear();
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   document.head.innerHTML = "";
 });
@@ -40,6 +42,15 @@ describe("theme version parsing", () => {
 });
 
 describe("fetchLatestThemeVersion", () => {
+  it("does not check the upstream project for updates in a local build", async () => {
+    vi.stubEnv("VITE_ORBIT_REPOSITORY", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const module = await loadModule();
+    expect(await module.fetchLatestThemeVersion(NOW)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("asks GitHub once, then serves the answer from the local cache for 12 hours", async () => {
     const fetchMock = vi.fn(async () => reply(RELEASE_HTML));
     vi.stubGlobal("fetch", fetchMock);

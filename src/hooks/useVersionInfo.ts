@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { usePublicConfig } from "@/hooks/usePublicConfig";
-import { fetchLatestThemeVersion, readCurrentThemeVersion } from "@/services/versionCheck";
+import { fetchLatestThemeVersion, readCurrentThemeVersion, THEME_RELEASE_INDEX_URL } from "@/services/versionCheck";
 import { isNewerVersion } from "@/utils/versionCompare";
 
 export interface VersionStatus {
@@ -21,7 +21,7 @@ export function useVersionInfo(): { backend: VersionStatus; theme: VersionStatus
   const { data: themeLatest } = useQuery({
     queryKey: ["theme-latest-version"],
     queryFn: () => fetchLatestThemeVersion(),
-    enabled: isOwner && themeCurrent != null,
+    enabled: isOwner && themeCurrent != null && THEME_RELEASE_INDEX_URL != null,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,

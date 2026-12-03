@@ -11,10 +11,14 @@ import { fetchWithTimeout } from "@/utils/abort";
  *   只在登录后查，结果在本机缓存 12 小时（失败 1 小时），访客不会多出任何第三方请求。
  */
 
-export const THEME_RELEASE_INDEX_URL =
-  "https://raw.githubusercontent.com/volcano-1025/CFSM-Theme-LuminaPlus/dist/index.html";
+const repository = import.meta.env.VITE_ORBIT_REPOSITORY?.trim() ?? "";
+const hasRepository = /^[\w-]+\/[\w.-]+$/.test(repository);
+export const THEME_REPO_URL = hasRepository ? `https://github.com/${repository}` : null;
+export const THEME_RELEASE_INDEX_URL = hasRepository
+  ? `https://raw.githubusercontent.com/${repository}/dist/index.html`
+  : null;
 
-const LATEST_THEME_CACHE_KEY = "cfsm-luminaplus:theme-latest-version";
+const LATEST_THEME_CACHE_KEY = `cfsm-orbit:theme-latest-version:${repository}`;
 const LATEST_THEME_TTL_MS = 12 * 60 * 60 * 1000;
 const LATEST_THEME_FAILURE_TTL_MS = 60 * 60 * 1000;
 const LATEST_THEME_TIMEOUT_MS = 8_000;
@@ -71,6 +75,7 @@ function writeCachedLatest(entry: CachedLatestVersion) {
 
 /** 主题最新发布版本；缓存没过期直接用缓存。查失败时沿用上次知道的版本（没有就是 null）。 */
 export async function fetchLatestThemeVersion(now = Date.now()): Promise<string | null> {
+  if (!THEME_RELEASE_INDEX_URL) return null;
   const cached = readCachedLatest();
   if (cached) {
     const ttl = cached.ok ? LATEST_THEME_TTL_MS : LATEST_THEME_FAILURE_TTL_MS;

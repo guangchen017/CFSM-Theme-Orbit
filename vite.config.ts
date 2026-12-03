@@ -1,6 +1,8 @@
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import pkg from "./package.json" with { type: "json" };
+import { THEME_NAME } from "./src/utils/themeMeta.ts";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -45,8 +47,15 @@ function themeVersionMeta(version: string): Plugin {
     transformIndexHtml(html) {
       return html.replace(
         "</head>",
-        `  <meta name="theme-version" content="LuminaPlus v${version}" />\n  </head>`,
+        `  <meta name="theme-version" content="${THEME_NAME} v${version}" />\n  </head>`,
       );
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "assets/LICENSE.txt",
+        source: readFileSync(new URL("./LICENSE", import.meta.url), "utf8"),
+      });
     },
   };
 }

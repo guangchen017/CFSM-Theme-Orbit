@@ -1,6 +1,8 @@
 import { t } from "@/i18n";
 import { useId, type ReactNode } from "react";
 import { useVersionInfo } from "@/hooks/useVersionInfo";
+import { THEME_REPO_URL } from "@/services/versionCheck";
+import { THEME_NAME } from "@/utils/themeMeta";
 import { formatVersionLabel } from "@/utils/versionCompare";
 
 /**
@@ -15,8 +17,6 @@ import { formatVersionLabel } from "@/utils/versionCompare";
  */
 
 const BACKEND_REPO_URL = "https://github.com/huilang-me/CF-Server-Monitor";
-const THEME_REPO_URL = "https://github.com/volcano-1025/CFSM-Theme-LuminaPlus";
-const THEME_CHANGELOG_URL = `${THEME_REPO_URL}/blob/main/CHANGELOG.md`;
 
 export function SiteFooter() {
   const { backend, theme } = useVersionInfo();
@@ -36,11 +36,15 @@ export function SiteFooter() {
       </span>
       <span className="site-footer-item">
         Theme by{" "}
-        <FooterLink href={THEME_REPO_URL} hint={versionHint(theme.current)}>
-          LuminaPlus
-        </FooterLink>
-        {theme.update && (
-          <UpdateBadge href={THEME_CHANGELOG_URL} current={theme.current} update={theme.update} />
+        {THEME_REPO_URL ? (
+          <FooterLink href={THEME_REPO_URL} hint={versionHint(theme.current)}>
+            {THEME_NAME}
+          </FooterLink>
+        ) : (
+          <span title={versionHint(theme.current) ?? undefined}>{THEME_NAME}</span>
+        )}
+        {THEME_REPO_URL && theme.update && (
+          <UpdateBadge href={`${THEME_REPO_URL}/blob/main/CHANGELOG.md`} current={theme.current} update={theme.update} />
         )}
       </span>
     </footer>

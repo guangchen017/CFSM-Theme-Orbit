@@ -49,23 +49,131 @@
 }
 
 .node-globe-stage {
+  --globe-height: 285px;
+  align-self: center;
   background:
     radial-gradient(ellipse at center, #274c6b55, transparent 65%),
     radial-gradient(circle, #70a0c428 1px, transparent 1px) 0 0 / 22px 22px;
   min-width: 0;
+  height: var(--globe-height);
   position: relative;
 }
 
 .node-globe-stage canvas {
   cursor: grab;
   display: block;
-  height: 285px;
+  height: 100%;
   touch-action: pan-y;
   width: 100%;
 }
 
 .node-globe-stage canvas:active {
   cursor: grabbing;
+}
+
+.node-globe-marker-plane {
+  aspect-ratio: 1;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86.6%, calc(var(--globe-height) * 0.866));
+}
+
+.node-globe-map-marker {
+  --marker-color: #b2bed2;
+  align-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  height: 24px;
+  pointer-events: auto;
+  position: absolute;
+  touch-action: pan-y;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  z-index: 1;
+}
+
+.node-globe-map-marker[data-online="true"] {
+  --marker-color: #66f1ce;
+}
+
+.node-globe-map-marker[aria-pressed="true"] {
+  z-index: 2;
+}
+
+.node-globe-map-dot {
+  aspect-ratio: 1;
+  background: var(--marker-color);
+  border: 2px solid #081929;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--marker-color) 55%, transparent);
+  margin: auto;
+  width: 10px;
+}
+
+.node-globe-map-marker:is(:hover, [aria-pressed="true"]) .node-globe-map-dot {
+  box-shadow: 0 0 0 2px var(--marker-color);
+  width: 13px;
+}
+
+.node-globe-pulse {
+  --pulse-duration: 2.6s;
+  --pulse-scale: 2;
+  animation: node-globe-ring var(--pulse-duration) ease-out infinite paused;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  inset: 6px;
+  opacity: 0.55;
+  pointer-events: none;
+  position: absolute;
+}
+
+.node-globe-pulse[data-level="medium"] {
+  --pulse-duration: 1.9s;
+  --pulse-scale: 2.7;
+}
+
+.node-globe-pulse[data-level="high"] {
+  --pulse-duration: 1.3s;
+  --pulse-scale: 3.4;
+}
+
+.node-globe[open][data-animating="true"] .node-globe-pulse {
+  animation-play-state: running;
+}
+
+.node-globe-pulse.is-download {
+  animation-delay: -0.6s;
+}
+
+.node-globe .is-upload {
+  color: #76efc2;
+}
+
+.node-globe .is-download {
+  color: #8bbcff;
+}
+
+@keyframes node-globe-ring {
+  from {
+    opacity: 0.85;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(var(--pulse-scale));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-globe-pulse {
+    animation: none;
+    transform: scale(calc(var(--pulse-scale) * 0.65));
+  }
 }
 
 .node-globe-drag {
@@ -88,6 +196,26 @@
   padding: 16px;
 }
 
+.node-globe-panel-heading {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.node-globe-reset {
+  border-radius: 5px;
+  color: #a6e6ef;
+  cursor: pointer;
+  flex: none;
+  font-size: 11px;
+  padding: 3px 5px;
+}
+
+.node-globe-reset:hover {
+  background: #172c42;
+}
+
 .node-globe-note {
   color: #aabbd0;
   font-size: 12px;
@@ -100,7 +228,7 @@
   gap: 5px;
   list-style: none;
   margin: 0;
-  max-height: 208px;
+  max-height: 220px;
   overflow: auto;
   padding: 2px;
 }
@@ -118,12 +246,34 @@
   cursor: pointer;
   display: grid;
   font-size: 12px;
-  gap: 8px;
+  gap: 3px 8px;
   grid-template-columns: auto minmax(0, 1fr) auto;
   min-height: 34px;
   padding: 5px 8px;
   text-align: left;
   width: 100%;
+}
+
+.node-globe-region-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-globe-rates {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  gap: 2px 12px;
+  grid-column: 2 / -1;
+}
+
+.node-globe-rates > span {
+  align-items: center;
+  display: inline-flex;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .node-globe-regions button:hover,
@@ -159,8 +309,8 @@
     grid-template-columns: 1fr;
   }
 
-  .node-globe-stage canvas {
-    height: 242px;
+  .node-globe-stage {
+    --globe-height: 242px;
   }
 
   .node-globe-panel {

@@ -1,34 +1,23 @@
-# CFSM-Theme-LuminaPlus
+# CFSM Orbit
 
-[CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor) 的第三方主题，
-由 [Komari-Theme-LuminaPlus](https://github.com/shanyang242/Komari-Theme-LuminaPlus) 移植而来。
+[CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor) 的独立主题。基于 [CFSM-Theme-LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)，保留上游的 MIT 版权声明和许可。
 
-大 / 小 / 迷你 / 列表四种卡片，首页总览、分组与地区筛选、资产统计，详情页的系统资源与 Ping 图表（带丢包色带）；
-界面支持中文、English、Español。数据全部来自 CF-Server-Monitor 的公开 API。
+首页的点阵地球仪汇总各地区可见在线节点的上行和下行速率。青绿色脉冲代表上行，蓝色脉冲代表下行。点击地图标记、地区列表或首页地区标签会同步筛选节点。切换分组后，地球仪跟随当前分组。
+
+地区标记使用 [Natural Earth](https://www.naturalearthdata.com/) 的近似位置。速率按节点上报的网卡数据汇总。实时连接断开时显示最近快照，暂停脉冲。
 
 ## 安装
 
-主题跟着你现有的 Workers 后端跑，不用自己构建或另找地方部署，二选一：
-
-- **主题商店**：后台 `/admin#/admin` → 主题商店 → **LuminaPlus** → 安装并切换。
-- **自定义主题 URL**：把下面的地址填进后台的自定义主题 URL。
-
-  ```
-  https://github.com/volcano-1025/CFSM-Theme-LuminaPlus/tree/dist
-  ```
-
-  `dist` 是构建产物分支（源码在 `main`，别填错）。想锁定某一版，把 `dist` 换成那一版产物提交的 40 位 SHA；
-  各版本的 SHA 在 `dist` 分支的提交记录里，提交标题就是版本号。
+运行 `npm ci` 和 `npm run build` 生成主题。发布到自己的 GitHub 仓库后，将该仓库的产物分支 `tree/dist` 地址填进 CFSM 后台的自定义主题 URL。也可以用产物提交的 40 位 SHA 锁定版本。
 
 站点标题、图标、背景图、自定义 head / script 由后台「外观设置」下发，主题不覆盖。
 
 ### 更新
 
-- **主题商店装的**：回主题商店更新一次。
 - **填 `tree/dist` 的**：Workers 对分支地址缓存约一小时，过了缓存自动是新版；等不及就临时换成新版的 SHA。
 - **锁在 SHA 上的**：要手动换成新 SHA，否则一直停在旧版。
 
-登录后台后，有新版本时页脚的「LuminaPlus」后面会出现「新版 vX」；鼠标放到页脚的两个名字上能看到当前版本号。
+设置构建变量 `VITE_ORBIT_REPOSITORY=所有者/仓库名` 后，登录站长可以在页脚看到该仓库的新版提示。鼠标放到页脚的主题名上可以看到当前版本号。
 线上跑的是哪一版，也可以看页面源码里的 `<meta name="theme-version">`。版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ### 界面语言
