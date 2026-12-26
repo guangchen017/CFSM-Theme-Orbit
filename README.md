@@ -44,4 +44,6 @@ npm run build
 
 ## 来源与许可
 
+Orbit 由 [guangchen017](https://github.com/guangchen017) 开发和维护。Orbit 原创部分 © 2026 guangchen017，沿用的 LuminaPlus 代码保留原作者的版权声明。
+
 项目基于 [CFSM-Theme-LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)，后者移植自 [Komari-Theme-LuminaPlus](https://github.com/shanyang242/Komari-Theme-LuminaPlus)。地球底图和地区代表点使用 [Natural Earth](https://www.naturalearthdata.com/) 公共领域数据。主题遵循 [MIT 许可证](LICENSE)，版权声明随源码和构建产物分发。
